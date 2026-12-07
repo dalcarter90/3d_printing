@@ -13,9 +13,10 @@ A 3D-printed laptop shell that turns the Legion Go 2 into a laptop:
 ![Base with the palm-rest panels off: hub bay in front, keyboard behind](images/base_tray.png)
 
 > **Status: v2. Designed and checked in software, but not yet built.** Every part size
-> is a parameter at the top of `lapdock.scad`. **The hub size is a placeholder
-> (165 × 70 × 20 mm).** Measure your parts, update the numbers, and run `./build.sh`
-> before printing. If a part doesn't fit, OpenSCAD stops with a message saying which one.
+> is a parameter at the top of `lapdock.scad`. The hub is set to its listed 140 × 35 × 15 mm,
+> and the monitor and keyboard to their spec sheets. Change the numbers and run
+> `./build.sh` if yours measure differently. If a part doesn't fit, OpenSCAD stops with a
+> message saying which one.
 
 ## Parts
 
@@ -23,7 +24,7 @@ A 3D-printed laptop shell that turns the Legion Go 2 into a laptop:
 |---|---|
 | UPERFECT GR14BU 14" OLED monitor | Spec size 310 × 216 × 7 mm, with the kickstand folded. Its ports are on the right edge and its buttons on the left. |
 | Lenovo Multi-Device Wireless Keyboard (KB331U) | Spec size 255.8 × 106 × 5.6 mm. Take off the rubber tilt stand so it sits flat. It's wireless, so it needs no cable. |
-| UGREEN Revodok Pro hub | Sits in the palm-rest bay. The bay fits up to about 270 × 73 mm, and the base height follows `hub_h`. |
+| UGREEN Revodok Pro 12-in-1 hub | 140 × 35 × 15 mm (5.51 × 1.38 × 0.59"), 210 g. It sits centred in the palm-rest bay with about 34 mm in front and 35 mm behind for plugs. The base height follows `hub_h`. |
 | Charger | USB-C PD, 100 W, ideally with 2 ports (see Wiring). |
 | Cables | Short USB-C to USB-C (monitor touch and power), and short HDMI to mini-HDMI (video). Right-angle plugs help. |
 
@@ -79,17 +80,18 @@ Times are PrusaSlicer 2.7 estimates for the MK3S+ (0.20 mm QUALITY, PLA, default
 
 | # | File | Size (mm) | Time | Filament |
 |---|---|---|---|---|
-| 1 | `stl/tray_front_left.stl` | 158 × 109 × 26 | 4 h 18 m | 46 g |
-| 2 | `stl/tray_front_right.stl` | 158 × 109 × 26 | 4 h 08 m | 43 g |
-| 3 | `stl/tray_rear_left.stl` | 95 × 127 × 39 | 4 h 33 m | 53 g |
-| 4 | `stl/tray_rear_middle.stl` | 126 × 113 × 26 | 3 h 59 m | 43 g |
-| 5 | `stl/tray_rear_right.stl` | 95 × 127 × 39 | 4 h 25 m | 51 g |
+| 1 | `stl/tray_front_left.stl` | 158 × 109 × 21 | 3 h 39 m | 39 g |
+| 2 | `stl/tray_front_right.stl` | 158 × 109 × 21 | 3 h 38 m | 38 g |
+| 3 | `stl/tray_rear_left.stl` | 95 × 127 × 34 | 3 h 56 m | 46 g |
+| 4 | `stl/tray_rear_middle.stl` | 126 × 113 × 21 | 3 h 15 m | 35 g |
+| 5 | `stl/tray_rear_right.stl` | 95 × 127 × 34 | 3 h 51 m | 45 g |
 | 6 | `stl/lid_left.stl` | 228 × 158 × 12 | 3 h 30 m | 43 g |
 | 7 | `stl/lid_right.stl` | 228 × 158 × 12 | 3 h 29 m | 42 g |
-| 8 | `stl/door_left_and_splices.stl` (left panel + 3 lid splice plates) | 208 × 106 × 4 | 3 h 12 m | 42 g |
-| 9 | `stl/door_right.stl` | 155 × 106 × 2 | 2 h 32 m | 37 g |
+| 8 | `stl/door_left_and_splices.stl` (left panel + 3 lid splice plates) | 208 × 106 × 4 | 3 h 11 m | 44 g |
+| 9 | `stl/door_right.stl` | 155 × 106 × 2 | 2 h 33 m | 39 g |
 
-That's about 34 hours and 400 g in total.
+That's about 31 hours and 370 g in total. The base is 316 × 222 × 21 mm. Closed, the lapdock is about
+34 mm thick, or 38 mm across the lid's splice plates.
 
 Changing the hub size (`hub_h` especially) changes the base height and therefore these
 times. Re-slice before you submit.
@@ -127,34 +129,35 @@ times. Re-slice before you submit.
 ## Checks run on this design
 
 - Every piece fits a 250 × 210 mm bed, is a single watertight body, and slices in
-  under 4 h 35 m.
+  under 4 hours.
 - **Hinge sweep:** the lid was rotated against the base. It's collision-free from
   closed to 135°.
 - **Lid stop:** at 135° the lid rests on a printed tooth behind each base knuckle.
-- **Tipping:** I estimated the GR14BU at 590 g, the keyboard at about 300 g and the hub
-  at about 150 g.
-  - With those weights, the base would tip backward past about 150°.
-  - The stop keeps the lid at 135°, short of that.
-  - A lighter hub makes the base easier to tip, so leave the stop in.
+- **Tipping:** I used 590 g for the GR14BU, 210 g for the hub and about 300 g for the
+  keyboard.
+  - With those weights, the base would tip backward past about 165°.
+  - The stop keeps the lid at 135°, well short of that.
 - **Clearances:**
   - 0.6 mm around the monitor, keyboard and hub.
   - Keys sit 1.5 mm below the rim.
   - The screen clears the keys by about 4 mm when closed.
-  - The bay leaves 22 mm behind the hub for its plugs.
+  - The bay leaves about 34 mm in front of the hub and 35 mm behind it for plugs.
 
 ## Known limits / to verify
 
-- **Measure the hub.** Set `hub_l`, `hub_w` and `hub_h` to your hub. Also check which
-  sides its ports are on.
-  - The bay leaves 22 mm behind the hub, and room to the left and right.
-  - Plugs that stick out of the hub's front need `hub_front` raised.
-- **Measure the monitor.** Set `mon_w`, `mon_h` and `mon_t` to your GR14BU.
-  - Set `port_windows_right` (ports) and `port_windows_left` (buttons) too, measured
-    from the monitor's top edge.
+- **Monitor size.** The lid is sized from UPERFECT's spec, 310 × 216 × 7 mm.
+  - The Amazon listing says 14 × 8 × 0.2" (356 × 203 × 5 mm). That looks like a rounded
+    or packaging size: 14" is the screen diagonal, and no 14" panel is 203 mm tall.
+  - Check with a ruler before printing the lid. Set `mon_w`, `mon_h` and `mon_t` to
+    what you measure.
+  - If the body is thinner than 7 mm, stick thin foam pads on its back so it doesn't
+    rattle.
+  - Set `port_windows_right` (ports) and `port_windows_left` (buttons), measured from
+    the monitor's top edge.
   - The right windows are open toward the back of the lid, so plugs thicker than the
     monitor still fit.
-- **Keyboard thickness.** The KB331U's 5.6 mm is from its spec sheet, without the
-  rubber stand. Check yours with calipers.
+- **Hub ports.** The bay leaves room on all four sides of the hub. Plugs need about
+  30 mm of clearance, including the cable bend.
 - The hinge is printed PLA with friction from the bolt. It may loosen over time, so
   re-tighten the nut or add spring washers.
 - The library prints in PLA. PETG would be tougher, especially for the hinge knuckles,

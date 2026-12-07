@@ -23,9 +23,9 @@ mon_t = 7.0;      // body thickness, kickstand folded (spec: 7)
 kb_w  = 256;      // Lenovo KB331U width  (spec: 255.8)
 kb_d  = 106;      // depth                (spec: 105.95)
 kb_h  = 5.6;      // thickness, rubber stand removed (spec: 5.6)
-hub_l = 165;      // UGREEN Revodok Pro: length   PLACEHOLDER, measure yours
-hub_w = 70;       //                     width    PLACEHOLDER
-hub_h = 20;       //                     height   PLACEHOLDER
+hub_l = 140;      // UGREEN Revodok Pro 12-in-1: length (5.51")
+hub_w = 35;       //                            width  (1.38")
+hub_h = 15;       //                            height (0.59")
 
 // Windows in the lid's side walls, as [from, to] in mm measured from the
 // monitor's TOP edge. Right: the monitor's USB-C / mini-HDMI ports. Left:
@@ -41,7 +41,7 @@ rib_w    = 2.0;   // keyboard support ribs
 deck_t   = 2.0;   // top skin over the side cable tunnels
 door_t   = 2.4;   // magnetic palm-rest panels
 div_t    = 4;     // wall between the palm-rest bay and the keyboard
-hub_front = 12;   // space in front of the hub (seam bolt block)
+hub_front = 34;   // space in front of the hub (centres it in the bay)
 hub_back_min = 18;// minimum space behind the hub for its plugs
 mag_d    = 6.2;   // pocket for 6 x 2 mm disc magnets
 mag_h    = 2.0;
@@ -98,9 +98,10 @@ function base_knuckles(hx) = [[hx - k_lid_w/2 - k_gap - k_base_w, hx - k_lid_w/2
                               [hx + k_lid_w/2 + k_gap, hx + k_lid_w/2 + k_gap + k_base_w]];
 
 assert(hy1 + hub_back_min <= dy0, "Hub too wide: not enough room behind it for its plugs");
+assert(hy0 >= wall + 11 + 8, "hub_front too small: the hub would sit on the front seam bolts");
 assert(hx1 - hx0 <= W - 2*wall - 40, "Hub too long for the palm-rest bay");
 assert(tr0 + 15 < W - wall, "Keyboard too wide: no room for the right cable tunnel");
-assert(kb_z > floor_t + 10, "Base too thin under the keyboard for the seam bolts");
+assert(kb_z - 4 - (floor_t + 3.5) >= 4, "Base too thin under the keyboard for the seam bolts");
 
 // ---- Helpers -------------------------------------------------------------
 module box(x0, x1, y0, y1, z0, z1) { translate([x0, y0, z0]) cube([x1-x0, y1-y0, z1-z0]); }
@@ -167,7 +168,7 @@ module floor_grid(x0, x1, y0, y1) {
 
 module tray_adds() {
     // centre seam bolt blocks in the palm bay (front, and against the divider)
-    box(seam - 8, seam + 8, wall - eps, hy0 - 1, 0, H - door_t);
+    box(seam - 8, seam + 8, wall - eps, wall + 11, 0, H - door_t);
     box(seam - 8, seam + 8, dy0 - 6, ky0 + eps, 0, H - door_t);
     // rear split bolt blocks under the keyboard
     for (x = xr, y = xseam_kb_y) box(x - 8, x + 8, y - 5, y + 5, 0, kb_z);
@@ -218,11 +219,11 @@ module tray_cuts() {
     // centre seam of the front pieces: M3 x 20 bolts + nuts along X, reached
     // from the open palm bay
     for (z = [7, H - door_t - 6]) {
-        x_cyl(seam - 9, seam + 9, (wall + hy0 - 1)/2, z, 1.7);
+        x_cyl(seam - 9, seam + 9, wall + 5.5, z, 1.7);
         x_cyl(seam - 9, seam + 9, dy0 - 2.5, z, 1.7);
     }
     // rear splits: M3 x 20 bolts + nuts along X, reached from the channels
-    for (x = xr, y = xseam_kb_y, z = [6, kb_z - 5]) x_cyl(x - 9, x + 9, y, z, 1.7);
+    for (x = xr, y = xseam_kb_y, z = [floor_t + 3.5, kb_z - 4]) x_cyl(x - 9, x + 9, y, z, 1.7);
     // front/back split: M3 x 16 bolts + nuts along Y through the divider,
     // heads in the palm bay, nuts in the channels
     for (c = channels) y_cyl(mid(c), dy0 - 1, ky0 + 11, 7, 1.7);
