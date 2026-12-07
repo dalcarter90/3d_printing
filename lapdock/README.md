@@ -13,7 +13,7 @@ A 3D-printed laptop shell that turns the Legion Go 2 into a laptop:
 ![Base with the palm-rest panels off: hub bay in front, keyboard behind](images/base_tray.png)
 
 > **Status: v2. Designed and checked in software, but not yet built.** Every part size
-> is a parameter at the top of `lapdock.scad`. The hub is set to its listed 140 × 35 × 15 mm,
+> is a parameter at the top of `lapdock.scad`. The hub is set to its measured 162 × 58 × 16 mm,
 > and the monitor and keyboard to their spec sheets. Change the numbers and run
 > `./build.sh` if yours measure differently. If a part doesn't fit, OpenSCAD stops with a
 > message saying which one.
@@ -24,7 +24,7 @@ A 3D-printed laptop shell that turns the Legion Go 2 into a laptop:
 |---|---|
 | UPERFECT GR14BU 14" OLED monitor | Spec size 310 × 216 × 7 mm, with the kickstand folded. Its ports are on the right edge and its buttons on the left. |
 | Lenovo Multi-Device Wireless Keyboard (KB331U) | Spec size 255.8 × 106 × 5.6 mm. Take off the rubber tilt stand so it sits flat. It's wireless, so it needs no cable. |
-| UGREEN Revodok Pro 12-in-1 hub | 140 × 35 × 15 mm (5.51 × 1.38 × 0.59"), 210 g. It sits centred in the palm-rest bay with about 34 mm in front and 35 mm behind for plugs. The base height follows `hub_h`. |
+| UGREEN Revodok Pro 12-in-1 hub | 162 × 58 × 16 mm (6.37 × 2.27 × 0.63"), 210 g. It sits centred in the palm-rest bay, with about 23 mm in front and behind and 75 mm at each end for plugs. The base height follows `hub_h`. |
 | Charger | USB-C PD, 100 W, ideally with 2 ports (see Wiring). |
 | Cables | Short USB-C to USB-C (monitor touch and power), and short HDMI to mini-HDMI (video). Right-angle plugs help. |
 
@@ -80,18 +80,18 @@ Times are PrusaSlicer 2.7 estimates for the MK3S+ (0.20 mm QUALITY, PLA, default
 
 | # | File | Size (mm) | Time | Filament |
 |---|---|---|---|---|
-| 1 | `stl/tray_front_left.stl` | 158 × 109 × 21 | 3 h 39 m | 39 g |
-| 2 | `stl/tray_front_right.stl` | 158 × 109 × 21 | 3 h 38 m | 38 g |
-| 3 | `stl/tray_rear_left.stl` | 95 × 127 × 34 | 3 h 56 m | 46 g |
-| 4 | `stl/tray_rear_middle.stl` | 126 × 113 × 21 | 3 h 15 m | 35 g |
-| 5 | `stl/tray_rear_right.stl` | 95 × 127 × 34 | 3 h 51 m | 45 g |
+| 1 | `stl/tray_front_left.stl` | 158 × 109 × 22 | 3 h 52 m | 41 g |
+| 2 | `stl/tray_front_right.stl` | 158 × 109 × 22 | 3 h 46 m | 39 g |
+| 3 | `stl/tray_rear_left.stl` | 95 × 127 × 35 | 4 h 03 m | 48 g |
+| 4 | `stl/tray_rear_middle.stl` | 126 × 113 × 22 | 3 h 24 m | 37 g |
+| 5 | `stl/tray_rear_right.stl` | 95 × 127 × 35 | 3 h 58 m | 46 g |
 | 6 | `stl/lid_left.stl` | 228 × 158 × 12 | 3 h 30 m | 43 g |
 | 7 | `stl/lid_right.stl` | 228 × 158 × 12 | 3 h 29 m | 42 g |
-| 8 | `stl/door_left_and_splices.stl` (left panel + 3 lid splice plates) | 208 × 106 × 4 | 3 h 11 m | 44 g |
-| 9 | `stl/door_right.stl` | 155 × 106 × 2 | 2 h 33 m | 39 g |
+| 8 | `stl/door_left_and_splices.stl` (left panel + 3 lid splice plates) | 208 × 106 × 4 | 3 h 11 m | 43 g |
+| 9 | `stl/door_right.stl` | 155 × 106 × 2 | 2 h 33 m | 38 g |
 
-That's about 31 hours and 370 g in total. The base is 316 × 222 × 21 mm. Closed, the lapdock is about
-34 mm thick, or 38 mm across the lid's splice plates.
+That's about 32 hours and 375 g in total. The base is 316 × 222 × 22 mm. Closed, the lapdock is about
+35 mm thick, or 39 mm across the lid's splice plates.
 
 Changing the hub size (`hub_h` especially) changes the base height and therefore these
 times. Re-slice before you submit.
@@ -129,7 +129,7 @@ times. Re-slice before you submit.
 ## Checks run on this design
 
 - Every piece fits a 250 × 210 mm bed, is a single watertight body, and slices in
-  under 4 hours.
+  4 h 05 m or less.
 - **Hinge sweep:** the lid was rotated against the base. It's collision-free from
   closed to 135°.
 - **Lid stop:** at 135° the lid rests on a printed tooth behind each base knuckle.
@@ -141,7 +141,8 @@ times. Re-slice before you submit.
   - 0.6 mm around the monitor, keyboard and hub.
   - Keys sit 1.5 mm below the rim.
   - The screen clears the keys by about 4 mm when closed.
-  - The bay leaves about 34 mm in front of the hub and 35 mm behind it for plugs.
+  - The bay leaves about 23 mm in front of the hub and 23 mm behind it, and 75 mm at
+    each end.
 
 ## Known limits / to verify
 
@@ -156,8 +157,10 @@ times. Re-slice before you submit.
     the monitor's top edge.
   - The right windows are open toward the back of the lid, so plugs thicker than the
     monitor still fit.
-- **Hub ports.** The bay leaves room on all four sides of the hub. Plugs need about
-  30 mm of clearance, including the cable bend.
+- **Hub ports.** There are 23 mm in front of and behind the hub, and 75 mm at each end.
+  - A straight USB-C or HDMI plug plus its cable bend needs about 30 mm, so use
+    right-angle plugs on the hub's long sides.
+  - Or plug cables into the ends of the hub, where there's plenty of room.
 - The hinge is printed PLA with friction from the bolt. It may loosen over time, so
   re-tighten the nut or add spring washers.
 - The library prints in PLA. PETG would be tougher, especially for the hinge knuckles,

@@ -23,9 +23,9 @@ mon_t = 7.0;      // body thickness, kickstand folded (spec: 7)
 kb_w  = 256;      // Lenovo KB331U width  (spec: 255.8)
 kb_d  = 106;      // depth                (spec: 105.95)
 kb_h  = 5.6;      // thickness, rubber stand removed (spec: 5.6)
-hub_l = 140;      // UGREEN Revodok Pro 12-in-1: length (5.51")
-hub_w = 35;       //                            width  (1.38")
-hub_h = 15;       //                            height (0.59")
+hub_l = 162;      // UGREEN Revodok Pro 12-in-1: length (6.37")
+hub_w = 58;       //                            width  (2.27")
+hub_h = 16;       //                            height (0.63")
 
 // Windows in the lid's side walls, as [from, to] in mm measured from the
 // monitor's TOP edge. Right: the monitor's USB-C / mini-HDMI ports. Left:
@@ -41,7 +41,7 @@ rib_w    = 2.0;   // keyboard support ribs
 deck_t   = 2.0;   // top skin over the side cable tunnels
 door_t   = 2.4;   // magnetic palm-rest panels
 div_t    = 4;     // wall between the palm-rest bay and the keyboard
-hub_front = 34;   // space in front of the hub (centres it in the bay)
+hub_front = 23;   // space in front of the hub (centres it in the bay)
 hub_back_min = 18;// minimum space behind the hub for its plugs
 mag_d    = 6.2;   // pocket for 6 x 2 mm disc magnets
 mag_h    = 2.0;
