@@ -3,15 +3,18 @@
 // and a UGREEN Revodok Pro hub. The Go 2 plugs into the hub with one cable.
 //
 // The hub sits under two palm-rest panels held on by magnets: lift them
-// off, unplug, and the hub comes out. No screws.
+// off, unplug, and the hub comes out. No screws. The monitor sits in the lid
+// behind a front frame that is also held on by magnets: peel it off and the
+// monitor lifts out.
 //
 // Every part size is a parameter. MEASURE YOUR PARTS (the hub especially)
 // and update the "Your parts" section before printing.
 //
 // Export one piece:  openscad -D 'part="tray_front_left"' -o out.stl lapdock.scad
-// Pieces: tray_front_left, tray_front_right, tray_rear_left, tray_rear_middle,
-//         tray_rear_right, lid_left, lid_right, door_left_and_splices,
-//         door_right, assembly
+// Pieces: tray_front_left, tray_front_right, tray_rear_left,
+//         tray_rear_middle_and_splices (with the lid splice plates), tray_rear_right,
+//         lid_left, lid_right,
+//         frame_left_and_door_left, frame_right_and_door_right, assembly
 //
 // Frame (assembled, lid closed): X = width (left to right as you type),
 // Y = depth (0 = front edge, D = hinge edge), Z = up (0 = table).
@@ -35,20 +38,21 @@ port_windows_right = [[60, 110], [120, 170]];
 
 /* [Fit and wall settings] */
 clr      = 0.6;   // clearance around each part
-wall     = 2.4;   // outer walls
+wall     = 2.4;   // base outer walls
+lid_wall = 8;     // lid walls, wide enough for the 6 mm frame magnets
 floor_t  = 2.0;   // base floor
 rib_w    = 2.0;   // keyboard support ribs
 deck_t   = 2.0;   // top skin over the side cable tunnels
 door_t   = 2.4;   // magnetic palm-rest panels
 div_t    = 4;     // wall between the palm-rest bay and the keyboard
-hub_front = 23;   // space in front of the hub (centres it in the bay)
 hub_back_min = 18;// minimum space behind the hub for its plugs
-mag_d    = 6.2;   // pocket for 6 x 2 mm disc magnets
+mag_d    = 6.2;   // pocket for 6 x 2 mm disc magnets (panels and lid frame)
 mag_h    = 2.0;
-lip      = 4;     // how far the lid's front lip overlaps the monitor bezel
-lip_t    = 1.6;   // front lip thickness
+frame_t  = 3;     // magnetic front frame of the lid
+lip      = 4;     // how far the frame overlaps the monitor's edge (keep it on the black border)
+pin_d    = 4;     // frame alignment pins (they stop it sliding; the magnets only pull)
 back_t   = 3;     // lid back flange thickness
-back_ring = 16;   // width of the lid's back flange ring
+back_ring = 20;   // width of the lid's back flange ring, from the outer edge
 gap      = 1.0;   // space between closed lid and base rim (felt pads)
 
 /* [Hinges] */
@@ -68,12 +72,13 @@ $fn = 48;
 eps = 0.01;
 
 // ---- Derived sizes -------------------------------------------------------
-W  = mon_w + 2*clr + 2*wall;              // footprint shared by base and lid
-D  = mon_h + 2*clr + 2*wall;
+W  = mon_w + 2*clr + 2*lid_wall;          // footprint shared by base and lid
+D  = mon_h + 2*clr + 2*lid_wall;
 H  = floor_t + hub_h + 1.5 + door_t;      // base height
 kb_z = H - 1.5 - kb_h;                    // keyboard rests on ribs at this height
-Lt = lip_t + mon_t + clr + back_t;        // lid thickness
-Zl = H + gap;                             // underside of closed lid
+Lt = frame_t + mon_t + clr + back_t;      // lid thickness
+Zl = H + gap;                             // underside of closed lid (the frame)
+fz = Zl + frame_t;                        // where the frame meets the lid shell
 Zt = Zl + Lt;                             // top of closed lid
 R  = Lt/2;                                // knuckle radius
 Ay = D;                                   // hinge axis Y
@@ -88,7 +93,7 @@ dy0 = ky0 - div_t;                        // palm bay runs from the front wall t
 y_split = dy0 + div_t/2;                  // front/back print split (middle of divider)
 
 hx0 = seam - hub_l/2 - clr;  hx1 = seam + hub_l/2 + clr;   // hub footprint
-hy0 = wall + hub_front;      hy1 = hy0 + hub_w + 2*clr;
+hy0 = wall + (dy0 - wall - hub_w - 2*clr)/2;   hy1 = hy0 + hub_w + 2*clr;   // centred in the bay
 
 tl1 = kx0 - rib_w;                        // left tunnel:  x wall .. tl1
 tr0 = kx1 + rib_w;                        // right tunnel: x tr0 .. W - wall
@@ -98,7 +103,7 @@ function base_knuckles(hx) = [[hx - k_lid_w/2 - k_gap - k_base_w, hx - k_lid_w/2
                               [hx + k_lid_w/2 + k_gap, hx + k_lid_w/2 + k_gap + k_base_w]];
 
 assert(hy1 + hub_back_min <= dy0, "Hub too wide: not enough room behind it for its plugs");
-assert(hy0 >= wall + 11 + 8, "hub_front too small: the hub would sit on the front seam bolts");
+assert(hy0 >= wall + 11 + 8, "Hub too wide: it would sit on the front seam bolts");
 assert(hx1 - hx0 <= W - 2*wall - 40, "Hub too long for the palm-rest bay");
 assert(tr0 + 15 < W - wall, "Keyboard too wide: no room for the right cable tunnel");
 assert(kb_z - 4 - (floor_t + 3.5) >= 4, "Base too thin under the keyboard for the seam bolts");
@@ -235,6 +240,8 @@ module tray_cuts() {
     }
     // magnet pockets on the posts
     for (p = mag_posts) translate([p[0], p[1], H - door_t - mag_h]) cylinder(d=mag_d, h=mag_h + 1);
+    // keep the hinge knuckles out of the keyboard pocket
+    box(kx0, kx1, ky0, ky1, kb_z, H + 1);
     // divider opening: palm bay -> right cable tunnel
     box(tr0 + 1, W - wall - 11, dy0 - 1, ky0 + 1, floor_t, H - door_t - 4);
     // right wall: Go 2 cable and charger into the palm bay
@@ -264,30 +271,44 @@ module door(side) {   // assembled position
 }
 
 // ---- Lid -----------------------------------------------------------------
-splice_y = [back_ring/2, D/2, D - back_ring/2];
+// Two layers: a shell on the hinges that the monitor lies in, and a front
+// frame around the screen held on by magnets in both. Pins at the corners
+// locate the frame; a fingernail slot at the front lets you peel it off.
+fband = lid_wall + clr + lip;             // width of the frame's band
+splice_y = [(lid_wall + back_ring)/2, D/2, D - (lid_wall + back_ring)/2];
 splice_dx = [-15, -7, 7, 15];
+side_mag_y = [lid_wall + clr + 30, D - lid_wall - clr - 22];
+lid_mags = concat(
+    [for (f = [0.12, 0.37, 0.63, 0.88]) [f*W, lid_wall/2]],           // top edge
+    [for (f = [0.33, 0.67]) [f*W, D - lid_wall/2]],                   // hinge edge
+    [for (x = [lid_wall/2, W - lid_wall/2], y = side_mag_y) [x, y]]); // sides
+lid_pins = [for (x = [lid_wall/2, W - lid_wall/2], y = [lid_wall/2, D - lid_wall/2]) [x, y]];
+function clear_of(y, ws) = len([for (w = ws) if (y - lid_wall - clr + 5 > w[0] && y - lid_wall - clr - 5 < w[1]) 1]) == 0;
+assert(len([for (y = side_mag_y) if (!clear_of(y, concat(port_windows_left, port_windows_right))) 1]) == 0,
+       "A side magnet of the lid falls in a port window: move side_mag_y");
+// the frame steps around both base knuckles of each hinge
+function hinge_notch(hx) = [hx - k_lid_w/2 - 2*k_gap - k_base_w, hx + k_lid_w/2 + 2*k_gap + k_base_w];
 
-module lid_solid() {
+module shell_solid() {
     difference() {
-        box(0, W, 0, D, Zl, Zt);
-        box(wall, W - wall, wall, D - wall, Zl + lip_t, Zt - back_t);                     // monitor pocket
-        box(wall + lip, W - wall - lip, wall + lip, D - wall - lip, Zl - 1, Zl + lip_t + 1); // screen opening
+        box(0, W, 0, D, fz, Zt);
+        box(lid_wall, W - lid_wall, lid_wall, D - lid_wall, fz - 1, Zt - back_t);   // monitor pocket
         box(back_ring, W - back_ring, back_ring, D/2 - back_ring/2, Zt - back_t - 1, Zt + 1);
         box(back_ring, W - back_ring, D/2 + back_ring/2, D - back_ring, Zt - back_t - 1, Zt + 1);
-        // button windows (left); port windows (right) run through to the back
-        // so plug bodies thicker than the monitor still fit
-        for (w = port_windows_left)  box(-1, wall + 1, wall + clr + w[0], wall + clr + w[1], Zl + lip_t + 0.6, Zt - back_t);
-        for (w = port_windows_right) box(W - wall - 1, W + 1, wall + clr + w[0], wall + clr + w[1], Zl + lip_t + 0.6, Zt + 1);
+        // side windows for the buttons (left) and ports (right), open to the
+        // back so plug bodies thicker than the monitor still fit
+        for (w = port_windows_left)  box(-1, lid_wall + 1, lid_wall + clr + w[0], lid_wall + clr + w[1], fz - 1, Zt + 1);
+        for (w = port_windows_right) box(W - lid_wall - 1, W + 1, lid_wall + clr + w[0], lid_wall + clr + w[1], fz - 1, Zt + 1);
     }
     for (hx = hinges) hull() {
         x_cyl(hx - k_lid_w/2, hx + k_lid_w/2, Ay, Az, R);
-        box(hx - k_lid_w/2, hx + k_lid_w/2, D - 12, D, Zl, Zt);
+        box(hx - k_lid_w/2, hx + k_lid_w/2, D - R - 0.8, D, fz, Zt);
     }
 }
 
-module lid() {
+module shell() {
     difference() {
-        lid_solid();
+        shell_solid();
         for (hx = hinges, k = base_knuckles(hx)) box(k[0] - k_gap, k[1] + k_gap, D - R - 0.8, D + R + 1, Zl - 1, Zt + 1);
         for (hx = hinges) x_cyl(hx - 20, hx + 20, Ay, Az, bolt_d/2);
         // seam splice screws: M3 countersunk from inside the monitor pocket
@@ -295,7 +316,35 @@ module lid() {
             translate([seam + dx, y, Zt - back_t - 1]) cylinder(d=3.4, h=back_t + 2);
             translate([seam + dx, y, Zt - back_t - eps]) cylinder(d1=6.6, d2=3.4, h=1.8);
         }
+        // magnet pockets and pin holes in the face the frame sits against
+        for (p = lid_mags) translate([p[0], p[1], fz - eps]) cylinder(d=mag_d, h=mag_h + 0.2);
+        for (p = lid_pins) translate([p[0], p[1], fz - eps]) cylinder(d=pin_d + 0.4, h=3.2);
+        // fingernail slot above the frame's top edge, for peeling it off
+        box(seam - 15, seam + 15, -1, 2, fz - eps, fz + 1.5);
     }
+}
+
+module frame() {
+    difference() {
+        box(0, W, 0, D, Zl, fz);
+        box(fband, W - fband, fband, D - fband, Zl - 1, fz + 1);                    // screen opening
+        // under the side windows the frame stops at the monitor's edge
+        for (w = port_windows_left)  box(-1, lid_wall + clr, lid_wall + clr + w[0], lid_wall + clr + w[1], Zl - 1, fz + 1);
+        for (w = port_windows_right) box(W - lid_wall - clr, W + 1, lid_wall + clr + w[0], lid_wall + clr + w[1], Zl - 1, fz + 1);
+        for (hx = hinges) box(hinge_notch(hx)[0], hinge_notch(hx)[1], D - R - 0.8, D + 1, Zl - 1, fz + 1);
+        for (p = lid_mags) translate([p[0], p[1], fz - mag_h - 0.2]) cylinder(d=mag_d, h=mag_h + 1);
+    }
+    for (p = lid_pins) translate([p[0], p[1], fz - eps]) cylinder(d=pin_d, h=2.8);
+}
+
+// The frame prints in two halves joined by glued dovetails across the seam.
+module dovetails(c) {
+    for (yc = [fband/2, D - fband/2]) translate([0, 0, Zl - c]) linear_extrude(frame_t + 2*c)
+        polygon([[seam - 1, yc - 3 - c], [seam + 6 + c, yc - 4.5 - c], [seam + 6 + c, yc + 4.5 + c], [seam - 1, yc + 3 + c]]);
+}
+module frame_half(side) {
+    if (side == "left") union() { clip(-50, seam, -50, D + 50) frame(); intersection() { frame(); dovetails(0); } }
+    else difference() { clip(seam, W + 50, -50, D + 50) frame(); dovetails(0.15); }
 }
 
 module splice_plate(y) {  // assembled position, on the lid's back
@@ -318,23 +367,41 @@ module flip_door() { translate([0, D, H]) rotate([180, 0, 0]) children(); }     
 if (part == "tray_front_left")   clip(-50, seam, -50, y_split) tray();
 if (part == "tray_front_right")  translate([-seam, 0, 0]) clip(seam, W + 50, -50, y_split) tray();
 if (part == "tray_rear_left")    translate([0, -y_split, 0]) clip(-50, xr[0], y_split, D + 50) tray();
-if (part == "tray_rear_middle")  translate([-xr[0], -y_split, 0]) clip(xr[0], xr[1], y_split, D + 50) tray();
+if (part == "tray_rear_middle_and_splices") {
+    translate([-xr[0], -y_split, 0]) clip(xr[0], xr[1], y_split, D + 50) tray();
+    // the three lid splice plates print beside it
+    for (i = [0:2]) translate([xr[1] - xr[0] + 10 - (seam - 21), i*20 - (splice_y[i] - 6), -Zt]) splice_plate(splice_y[i]);
+}
 if (part == "tray_rear_right")   translate([-xr[1], -y_split, 0]) clip(xr[1], W + 50, y_split, D + 50) tray();
-if (part == "lid_left")   flip_lid() clip(-50, seam, -50, D + 50) lid();
-if (part == "lid_right")  flip_lid() translate([-seam, 0, 0]) clip(seam, W + 50, -50, D + 50) lid();
-if (part == "door_right") translate([-seam, -(D - y_split), 0]) flip_door() door("right");
-if (part == "door_left_and_splices") {
-    translate([0, -(D - y_split), 0]) flip_door() door("left");
-    for (i = [0:2]) translate([-seam + 190, -splice_y[i] + 15 + i*30, -Zt]) splice_plate(splice_y[i]);
+if (part == "lid_left")   flip_lid() clip(-50, seam, -50, D + 50) shell();
+if (part == "lid_right")  flip_lid() translate([-seam, 0, 0]) clip(seam, W + 50, -50, D + 50) shell();
+// a frame half lies screen-side down, turned so its long side runs along X;
+// the palm-rest panel (top face down) prints inside it
+door_dy = y_split - wall - 0.6;
+module door_print(side, x, y) {
+    x0 = side == "left" ? wall + 0.3 : seam + 0.2;
+    translate([x - x0, y - (D - y_split + 0.3), 0]) flip_door() door(side);
+}
+if (part == "frame_left_and_door_left") {
+    translate([D, 0, -Zl]) rotate([0, 0, 90]) frame_half("left");
+    door_print("left", fband + 20, fband + 5);
+}
+if (part == "frame_right_and_door_right") {
+    translate([0, W, -Zl]) rotate([0, 0, -90]) frame_half("right");
+    door_print("right", fband + 20, fband + 5);
 }
 if (part == "tray_only") tray();
 if (part == "doors_only") { door("left"); door("right"); }
+if (part == "shell_only") { shell(); for (y = splice_y) splice_plate(y); }
+if (part == "frame_only") { frame_half("left"); frame_half("right"); }
 if (part == "base_assembled") { tray(); door("left"); door("right"); }
-if (part == "lid_assembled")  { lid(); for (y = splice_y) splice_plate(y); }
+if (part == "lid_assembled")  { shell(); frame(); for (y = splice_y) splice_plate(y); }
 if (part == "assembly") {
     color("dimgray") tray();
     color("silver") { door("left"); door("right"); }
-    color("slategray") { lid(); for (y = splice_y) splice_plate(y); }
+    color("slategray") { shell(); for (y = splice_y) splice_plate(y); }
+    color("lightslategray") frame();
 }
 echo(str("W=", W, " D=", D, " H=", H, " Lt=", Lt, " Ay=", Ay, " Az=", Az,
-         " hub bay x ", hx0, "..", hx1, " y ", hy0, "..", hy1, " (room behind hub ", dy0 - hy1, ")"));
+         " fz=", fz, " Zt=", Zt, " kb_z=", kb_z, " kx0=", kx0, " ky0=", ky0,
+         " hub bay x ", hx0, "..", hx1, " y ", hy0, "..", hy1, " (room in front ", hy0 - wall - 11, ", behind ", dy0 - hy1, ")"));
