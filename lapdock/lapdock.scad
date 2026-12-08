@@ -14,7 +14,8 @@
 // Pieces: tray_front_left, tray_front_right, tray_rear_left,
 //         tray_rear_middle_and_splices (with the lid splice plates), tray_rear_right,
 //         lid_left, lid_right,
-//         frame_left_and_door_left, frame_right_and_door_right, assembly
+//         frame_left_and_door_left, frame_right_and_door_right,
+//         speaker_pods (both pods, their back plates and the amp plate), assembly
 //
 // Frame (assembled, lid closed): X = width (left to right as you type),
 // Y = depth (0 = front edge, D = hinge edge), Z = up (0 = table).
@@ -54,6 +55,18 @@ pin_d    = 4;     // frame alignment pins (they stop it sliding; the magnets onl
 back_t   = 3;     // lid back flange thickness
 back_ring = 20;   // width of the lid's back flange ring, from the outer edge
 gap      = 1.0;   // space between closed lid and base rim (felt pads)
+
+/* [Speakers] */
+// A sealed speaker pod drops into each cable trough in place of its plain
+// cover: the cover becomes a grille and a box hangs under it, with room
+// for the monitor cables underneath. Sized for a 40 x 20 x 5.8 mm, 8 ohm,
+// 2 W micro speaker (PUI Audio AS04008CO-WR-R or similar). Measure yours.
+speakers   = true;  // show the pods (true) or the plain covers (false) in the assembly
+spk_l      = 40;    // speaker length, along the trough
+spk_w      = 20;    // speaker width
+spk_t      = 5.8;   // speaker depth, front face to the back of its magnet
+pod_wall   = 1.6;   // pod walls and back plate
+cable_lane = 7.2;   // clear height under the pods for the monitor cables
 
 /* [Hinges] */
 hinge_x  = [0.15, 0.85];  // hinge centres as a fraction of the width
@@ -146,6 +159,16 @@ function mid(c) = (c[0] + c[1]) / 2;
 
 xseam_kb_y = [ky0 + 22, ky1 - 22];        // rear split bolts, under the keyboard
 troughs = [[wall, tl1], [tr0, W - wall]];
+// speaker pods: between the cover ledges, clear of the side-wall bolt blocks
+// at the front and the back ledge, above the cable lane
+pod_z0 = floor_t + cable_lane;             // underside of a pod's back plate
+pod_y0 = y_split + 8 + 0.3;
+pod_y1 = D - wall - 2 - 0.3;
+function pod_x(t) = [t[0] + 2.3, t[1] - 2.3];
+spk_y  = (pod_y0 + pod_y1) / 2;            // speaker centred along the pod
+assert(H - cover_t - (pod_z0 + pod_wall) >= spk_t + 2, "Speaker too deep for the pod: use a thinner one or lower cable_lane");
+assert(spk_w + 0.6 <= pod_x(troughs[0])[1] - pod_x(troughs[0])[0] - 2*pod_wall, "Speaker too wide for the pod");
+assert(spk_l + 4 <= pod_y1 - pod_y0 - 2*pod_wall, "Speaker too long for the pod");
 // magnet posts for the palm-rest panels
 mag_posts = [for (x = [wall + 10, seam - 16, seam + 16, W - wall - 10], y = [wall + 4.5, dy0 - 4]) [x, y]];
 
@@ -259,8 +282,11 @@ module tray_cuts() {
     box(kx0, kx1, ky0, ky1, kb_z, H + 1);
     // cable notches, all open at the top so they need no supports and the
     // cables drop in from above:
-    // divider: palm bay -> right cable trough (under the panel and cover)
-    box(tr0 + 1, W - wall - 11, dy0 - 1, ky0 + 1, floor_t + 2, H + 1);
+    // divider: palm bay -> right cable trough (under the panel and cover),
+    // clear of the panel magnet post
+    box(tr0 + 1, W - wall - 15, dy0 - 1, ky0 + 1, floor_t + 2, H + 1);
+    // divider: palm bay -> left trough, for the left speaker's wire
+    box(tl1 - 10, tl1 - 4, dy0 - 1, ky0 + 1, floor_t + 2, H + 1);
     // right wall: Go 2 cable and charger into the palm bay
     box(W - wall - 1, W + 1, hy0 + 6, hy1 - 6, floor_t + 3, H + 1);
     // right wall near the back: monitor cables into the right trough
@@ -289,6 +315,53 @@ module door(side) {   // assembled position
 
 // Drop-in covers over the cable troughs (assembled position).
 module trough_cover(t) { box(t[0] + 0.25, t[1] - 0.25, y_split + 0.25, D - wall - 0.25, H - cover_t, H); }
+
+// ---- Speaker pods ----------------------------------------------------------
+// A pod is a trough cover with a sealed box under it. The speaker sits face
+// up in a collar under the grille; a back plate closes the box. Its wire
+// leaves through the back plate into the cable lane and runs forward
+// through the divider notch to the amp in the palm-rest bay.
+module grille(cx, cy) {     // hex grid of holes over the speaker cone
+    r = (spk_w - 5) / 2;  a = (spk_l - spk_w) / 2;   // stadium: half-width, half-length of the straight part
+    for (j = [-8:8], i = [-4:4]) {
+        x = i*3.2 + (j % 2 == 0 ? 0 : 1.6);  y = j*2.77;
+        if (sqrt(x*x + pow(max(abs(y) - a, 0), 2)) <= r - 1.1)
+            translate([cx + x, cy + y, H - cover_t - 1]) cylinder(d=2.2, h=cover_t + 2, $fn=16);
+    }
+}
+module speaker_pod(t) {     // assembled position
+    px = pod_x(t);  cx = (px[0] + px[1]) / 2;
+    zt = H - cover_t;       // underside of the grille plate
+    cy0 = spk_y - spk_l/2 - 2;  cy1 = spk_y + spk_l/2 + 2;   // collar
+    difference() {
+        union() {
+            trough_cover(t);
+            box(px[0], px[1], pod_y0, pod_y1, pod_z0 + pod_wall, zt + eps);
+        }
+        difference() {
+            box(px[0] + pod_wall, px[1] - pod_wall, pod_y0 + pod_wall, pod_y1 - pod_wall, pod_z0, zt);
+            box(px[0], px[1], cy0, cy1, zt - 3, zt + 1);
+        }
+        box(cx - spk_w/2 - 0.3, cx + spk_w/2 + 0.3, spk_y - spk_l/2 - 0.3, spk_y + spk_l/2 + 0.3, zt - 4, zt);
+        grille(cx, spk_y);
+    }
+}
+module pod_back(t) {        // assembled position; the lip fits inside the pod walls
+    px = pod_x(t);  cx = (px[0] + px[1]) / 2;
+    i0 = pod_wall + 0.25;  i1 = i0 + 1.2;
+    difference() {
+        union() {
+            box(px[0], px[1], pod_y0, pod_y1, pod_z0, pod_z0 + pod_wall);
+            box(px[0] + i0, px[1] - i0, pod_y0 + i0, pod_y1 - i0, pod_z0 + pod_wall - eps, pod_z0 + pod_wall + 1.5);
+        }
+        box(px[0] + i1, px[1] - i1, pod_y0 + i1, pod_y1 - i1, pod_z0 + pod_wall, pod_z0 + pod_wall + 2);
+        // speaker wire hole near the front, straight down into the cable lane
+        translate([cx, pod_y0 + pod_wall + 4, pod_z0 - 1]) cylinder(d=3, h=pod_wall + 4);
+    }
+}
+// Tray for the amp board: spans the floor-grid bars so it can't drop through.
+amp_plate_size = [50, 40];
+module amp_plate() { difference() { box(0, amp_plate_size[0], 0, amp_plate_size[1], 0, 2.4); box(1.6, amp_plate_size[0] - 1.6, 1.6, amp_plate_size[1] - 1.6, 1.2, 3); } }
 
 // ---- Lid -----------------------------------------------------------------
 // Two layers: a shell on the hinges that the monitor lies in, and a front
@@ -414,16 +487,27 @@ if (part == "frame_right_and_door_right") {
     translate([0, W, -Zl]) rotate([0, 0, -90]) frame_half("right");
     door_print("right", fband + 20, fband + 5);
 }
+// speaker pods grille-down, their back plates flat, and the amp plate
+module pod_print(t, x, y) { translate([x - (t[0] + 0.25), y + (D - wall - 0.25), H]) rotate([180, 0, 0]) speaker_pod(t); }
+module back_print(t, x, y) { translate([x - pod_x(t)[0], y - pod_y0, -pod_z0]) pod_back(t); }
+pod_pw = troughs[0][1] - troughs[0][0] - 0.5;          // pod plate width
+if (part == "speaker_pods") {
+    for (i = [0:1]) pod_print(troughs[i], i*(pod_pw + 6), 0);
+    for (i = [0:1]) back_print(troughs[i], 2*(pod_pw + 6) + i*(pod_x(troughs[i])[1] - pod_x(troughs[i])[0] + 6), 0);
+    translate([2*(pod_pw + 6) + 2*(pod_x(troughs[0])[1] - pod_x(troughs[0])[0] + 6), 0, 0]) amp_plate();
+}
+module trough_fill() { for (t = troughs) if (speakers) { speaker_pod(t); pod_back(t); } else trough_cover(t); }
+if (part == "pods_only") for (t = troughs) { speaker_pod(t); pod_back(t); }
 if (part == "tray_only") tray();
 if (part == "doors_only") { door("left"); door("right"); }
 if (part == "shell_only") { shell(); for (y = splice_y) splice_plate(y); }
 if (part == "frame_only") { frame_half("left"); frame_half("right"); }
 if (part == "covers_only") for (t = troughs) trough_cover(t);
-if (part == "base_assembled") { tray(); door("left"); door("right"); for (t = troughs) trough_cover(t); }
+if (part == "base_assembled") { tray(); door("left"); door("right"); trough_fill(); }
 if (part == "lid_assembled")  { shell(); frame(); for (y = splice_y) splice_plate(y); }
 if (part == "assembly") {
     color("dimgray") tray();
-    color("silver") { door("left"); door("right"); for (t = troughs) trough_cover(t); }
+    color("silver") { door("left"); door("right"); trough_fill(); }
     color("slategray") { shell(); for (y = splice_y) splice_plate(y); }
     color("lightslategray") frame();
 }
