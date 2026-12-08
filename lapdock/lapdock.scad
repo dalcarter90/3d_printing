@@ -42,7 +42,7 @@ wall     = 2.4;   // base outer walls
 lid_wall = 8;     // lid walls, wide enough for the 6 mm frame magnets
 floor_t  = 2.0;   // base floor
 rib_w    = 2.0;   // keyboard support ribs
-deck_t   = 2.0;   // top skin over the side cable tunnels
+cover_t  = 2.0;   // drop-in covers over the cable troughs beside the keyboard
 door_t   = 2.4;   // magnetic palm-rest panels
 div_t    = 4;     // wall between the palm-rest bay and the keyboard
 hub_back_min = 18;// minimum space behind the hub for its plugs
@@ -95,8 +95,8 @@ y_split = dy0 + div_t/2;                  // front/back print split (middle of d
 hx0 = seam - hub_l/2 - clr;  hx1 = seam + hub_l/2 + clr;   // hub footprint
 hy0 = wall + (dy0 - wall - hub_w - 2*clr)/2;   hy1 = hy0 + hub_w + 2*clr;   // centred in the bay
 
-tl1 = kx0 - rib_w;                        // left tunnel:  x wall .. tl1
-tr0 = kx1 + rib_w;                        // right tunnel: x tr0 .. W - wall
+tl1 = kx0 - rib_w;                        // left cable trough:  x wall .. tl1
+tr0 = kx1 + rib_w;                        // right cable trough: x tr0 .. W - wall
 
 hinges = [for (f = hinge_x) f*W];
 function base_knuckles(hx) = [[hx - k_lid_w/2 - k_gap - k_base_w, hx - k_lid_w/2 - k_gap],
@@ -105,27 +105,30 @@ function base_knuckles(hx) = [[hx - k_lid_w/2 - k_gap - k_base_w, hx - k_lid_w/2
 assert(hy1 + hub_back_min <= dy0, "Hub too wide: not enough room behind it for its plugs");
 assert(hy0 >= wall + 11 + 8, "Hub too wide: it would sit on the front seam bolts");
 assert(hx1 - hx0 <= W - 2*wall - 40, "Hub too long for the palm-rest bay");
-assert(tr0 + 15 < W - wall, "Keyboard too wide: no room for the right cable tunnel");
+assert(tr0 + 15 < W - wall, "Keyboard too wide: no room for the right cable trough");
 assert(kb_z - 4 - (floor_t + 3.5) >= 4, "Base too thin under the keyboard for the seam bolts");
 
 // ---- Helpers -------------------------------------------------------------
 module box(x0, x1, y0, y1, z0, z1) { translate([x0, y0, z0]) cube([x1-x0, y1-y0, z1-z0]); }
 module x_cyl(x0, x1, y, z, r) { translate([x0, y, z]) rotate([0, 90, 0]) cylinder(r=r, h=x1-x0); }
 module y_cyl(x, y0, y1, z, r) { translate([x, y0, z]) rotate([-90, 0, 0]) cylinder(r=r, h=y1-y0); }
+// Horizontal holes are teardrops (pointed toward print-up, up = +1 or -1) so
+// they print without supports even if the slicer has supports switched on.
+module x_hole(x0, x1, y, z, r, up=1) { hull() { x_cyl(x0, x1, y, z, r); box(x0, x1, y - 0.01, y + 0.01, z + up*2*r - 0.01, z + up*2*r); } }
+module y_hole(x, y0, y1, z, r, up=1) { hull() { y_cyl(x, y0, y1, z, r); box(x - 0.01, x + 0.01, y0, y1, z + up*2*r - 0.01, z + up*2*r); } }
 
-// 3 mm ledge on a wall's inner face for the panels to sit on, chamfered
-// underneath so it prints without supports.
-module ledge(x0, x1, y0, y1) {
-    z = H - door_t;
+// Ledge on a wall's inner face for a panel or cover to sit on (top at z),
+// chamfered 60 degrees underneath so it prints without supports. `side` is
+// the direction of the wall: "-x", "+x", "-y" or "+y".
+module ledge(x0, x1, y0, y1, z, side) {
+    w = (side == "-x" || side == "+x") ? x1 - x0 : y1 - y0;
+    drop = 0.6 + w*tan(60);
     hull() {
         box(x0, x1, y0, y1, z - 0.6, z);
-        if (x1 - x0 > y1 - y0) {
-            yw = (y0 < D/2) ? y0 : y1;
-            box(x0, x1, yw - eps, yw + eps, z - 3.6, z - 3);
-        } else {
-            xw = (x0 < W/2) ? x0 : x1;
-            box(xw - eps, xw + eps, y0, y1, z - 3.6, z - 3);
-        }
+        if (side == "-y") box(x0, x1, y0 - eps, y0 + eps, z - drop - 0.6, z - drop);
+        if (side == "+y") box(x0, x1, y1 - eps, y1 + eps, z - drop - 0.6, z - drop);
+        if (side == "-x") box(x0 - eps, x0 + eps, y0, y1, z - drop - 0.6, z - drop);
+        if (side == "+x") box(x1 - eps, x1 + eps, y0, y1, z - drop - 0.6, z - drop);
     }
 }
 
@@ -142,6 +145,7 @@ channels = concat(chans(kx0, xr[0] - 3), chans(xr[0] + 3, xr[1] - 3), chans(xr[1
 function mid(c) = (c[0] + c[1]) / 2;
 
 xseam_kb_y = [ky0 + 22, ky1 - 22];        // rear split bolts, under the keyboard
+troughs = [[wall, tl1], [tr0, W - wall]];
 // magnet posts for the palm-rest panels
 mag_posts = [for (x = [wall + 10, seam - 16, seam + 16, W - wall - 10], y = [wall + 4.5, dy0 - 4]) [x, y]];
 
@@ -154,12 +158,16 @@ module tray_shell() {
         // keyboard pocket and the channels under it
         box(kx0, kx1, ky0, ky1, kb_z, H + 1);
         for (c = channels) box(c[0], c[1], ky0, ky1, floor_t, kb_z + eps);
-        // cable tunnels beside the keyboard, closed on top by a bridged skin
-        box(wall, tl1, ky0, D - wall, floor_t, H - deck_t);
-        box(tr0, W - wall, ky0, D - wall, floor_t, H - deck_t);
-        // open-grid floor (saves plastic and print time)
+        // cable troughs beside the keyboard, closed by drop-in covers that
+        // also cover the back half of the divider
+        for (t = troughs) {
+            box(t[0], t[1], ky0, D - wall, floor_t, H + 1);
+            box(t[0], t[1], y_split, D - wall, H - cover_t, H + 1);
+        }
+        // open-grid floor (saves plastic and print time; push the trough
+        // covers up from underneath through it)
         floor_grid(wall + 3, W - wall - 3, wall + 3, dy0 - 3);
-        for (c = channels) floor_grid(c[0] + 2, c[1] - 2, ky0 + 2, ky1 - 2);
+        for (c = concat(channels, troughs)) floor_grid(c[0] + 2, c[1] - 2, ky0 + 2, ky1 - 2);
     }
 }
 
@@ -192,9 +200,15 @@ module tray_adds() {
     for (y = [hy0, hy1]) box(hx0 - 6, hx1 + 6, y - 2.9, y + 0.1, 0, floor_t);
     for (x = [hx0, hx1]) box(x - 1.4, x + 1.6, hy0 - 3.1, hy1 + 3.1, 0, floor_t);
     // panel ledges along the front and side walls of the palm bay
-    ledge(wall, W - wall, wall, wall + 3);
-    ledge(wall, wall + 3, wall, dy0);
-    ledge(W - wall - 3, W - wall, wall, dy0);
+    ledge(wall, W - wall, wall, wall + 3, H - door_t, "-y");
+    ledge(wall, wall + 3, wall, dy0, H - door_t, "-x");
+    ledge(W - wall - 3, W - wall, wall, dy0, H - door_t, "+x");
+    // trough cover ledges, on both long sides and the back
+    for (t = troughs) {
+        ledge(t[0], t[0] + 2, ky0, D - wall, H - cover_t, "-x");
+        ledge(t[1] - 2, t[1], ky0, D - wall, H - cover_t, "+x");
+        ledge(t[0], t[1], D - wall - 2, D - wall, H - cover_t, "+y");
+    }
     // magnet posts, each tied to the nearest wall by a floor strip
     for (p = mag_posts) {
         translate([p[0], p[1], 0]) cylinder(d=10, h=H - door_t);
@@ -204,54 +218,57 @@ module tray_adds() {
     for (hx = hinges, k = base_knuckles(hx)) {
         hull() {
             x_cyl(k[0], k[1], Ay, Az, R);
-            box(k[0], k[1], D - wall - 1, D, H - 12, H);
+            box(k[0], k[1], D - wall, D, H - 12, H);
         }
         lid_stop(k[0], k[1]);
     }
 }
 
 // Lid stop: a tooth behind the knuckle whose sloped face lies where the lid's
-// back lands at stop_angle, so the lid rests flat against it.
+// back lands at stop_angle, so the lid rests flat against it. It runs down to
+// the table, so it prints without supports and works as a rear foot.
 module lid_stop(x0, x1) {
     n = [sin(stop_angle), cos(stop_angle)];       // lid back-face normal (y, z)
     t = [-cos(stop_angle), sin(stop_angle)];      // along the lid toward its front
     p0 = [Ay, Az] + R*n;  p1 = p0 + 14*t;
     translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0)
-        polygon([[D - wall/2, H - 12], [D, H], p0, p1, [p1[0], p1[0] - D + wall/2 + H - 12]]);
+        polygon([[D - wall/2, 0], [D - wall/2, H - 12], [D, H], p0, p1, [p1[0], 0]]);
 }
 
 module tray_cuts() {
     // centre seam of the front pieces: M3 x 20 bolts + nuts along X, reached
     // from the open palm bay
     for (z = [7, H - door_t - 6]) {
-        x_cyl(seam - 9, seam + 9, wall + 5.5, z, 1.7);
-        x_cyl(seam - 9, seam + 9, dy0 - 2.5, z, 1.7);
+        x_hole(seam - 9, seam + 9, wall + 5.5, z, 1.7);
+        x_hole(seam - 9, seam + 9, dy0 - 2.5, z, 1.7);
     }
     // rear splits: M3 x 20 bolts + nuts along X, reached from the channels
-    for (x = xr, y = xseam_kb_y, z = [floor_t + 3.5, kb_z - 4]) x_cyl(x - 9, x + 9, y, z, 1.7);
+    for (x = xr, y = xseam_kb_y, z = [floor_t + 3, kb_z - 4.5]) x_hole(x - 9, x + 9, y, z, 1.7);
     // front/back split: M3 x 16 bolts + nuts along Y through the divider,
     // heads in the palm bay, nuts in the channels
-    for (c = channels) y_cyl(mid(c), dy0 - 1, ky0 + 11, 7, 1.7);
-    // at the side walls the back end is inside a closed tunnel, so the screw
-    // threads into a 2.6 mm pilot hole in the rear piece instead of a nut
+    for (c = channels) y_hole(mid(c), dy0 - 1, ky0 + 11, 7, 1.7);
+    // at the side walls the screw threads into a 2.6 mm pilot hole in the
+    // rear piece instead of a nut
     for (x = [wall + 5, W - wall - 5], z = [7, H - door_t - 6]) {
-        y_cyl(x, y_split - 9, y_split, z, 1.7);
-        y_cyl(x, y_split - eps, y_split + 9, z, 1.3);
+        y_hole(x, y_split - 9, y_split, z, 1.7);
+        y_hole(x, y_split - eps, y_split + 9, z, 1.3);
     }
     // magnet pockets on the posts
     for (p = mag_posts) translate([p[0], p[1], H - door_t - mag_h]) cylinder(d=mag_d, h=mag_h + 1);
     // keep the hinge knuckles out of the keyboard pocket
     box(kx0, kx1, ky0, ky1, kb_z, H + 1);
-    // divider opening: palm bay -> right cable tunnel
-    box(tr0 + 1, W - wall - 11, dy0 - 1, ky0 + 1, floor_t, H - door_t - 4);
+    // cable notches, all open at the top so they need no supports and the
+    // cables drop in from above:
+    // divider: palm bay -> right cable trough (under the panel and cover)
+    box(tr0 + 1, W - wall - 11, dy0 - 1, ky0 + 1, floor_t + 2, H + 1);
     // right wall: Go 2 cable and charger into the palm bay
-    box(W - wall - 1, W + 1, hy0 + 6, hy1 - 6, floor_t + 3, H - door_t - 3);
-    // right wall near the back: monitor cables into the right tunnel
-    box(W - wall - 1, W + 1, D - 50, D - 12, floor_t + 3, H - deck_t - 3);
+    box(W - wall - 1, W + 1, hy0 + 6, hy1 - 6, floor_t + 3, H + 1);
+    // right wall near the back: monitor cables into the right trough
+    box(W - wall - 1, W + 1, D - 50, D - 12, floor_t + 1, H + 1);
     // finger scoop in the front wall to lift the lid or the palm-rest panels
     hull() for (x = [seam - 22, seam + 22]) translate([x, -1, H + 2]) rotate([-90, 0, 0]) cylinder(r=door_t + 4, h=wall + 2);
     // hinge bolt holes
-    for (hx = hinges) x_cyl(hx - 20, hx + 20, Ay, Az, bolt_d/2);
+    for (hx = hinges) x_hole(hx - 20, hx + 20, Ay, Az, bolt_d/2);
 }
 
 module tray() { difference() { union() { tray_shell(); tray_adds(); } tray_cuts(); } }
@@ -269,6 +286,9 @@ module door(side) {   // assembled position
             translate([p[0], p[1], H - door_t - 1]) cylinder(d=mag_d, h=mag_h + 1);
     }
 }
+
+// Drop-in covers over the cable troughs (assembled position).
+module trough_cover(t) { box(t[0] + 0.25, t[1] - 0.25, y_split + 0.25, D - wall - 0.25, H - cover_t, H); }
 
 // ---- Lid -----------------------------------------------------------------
 // Two layers: a shell on the hinges that the monitor lies in, and a front
@@ -310,7 +330,7 @@ module shell() {
     difference() {
         shell_solid();
         for (hx = hinges, k = base_knuckles(hx)) box(k[0] - k_gap, k[1] + k_gap, D - R - 0.8, D + R + 1, Zl - 1, Zt + 1);
-        for (hx = hinges) x_cyl(hx - 20, hx + 20, Ay, Az, bolt_d/2);
+        for (hx = hinges) x_hole(hx - 20, hx + 20, Ay, Az, bolt_d/2, up=-1);
         // seam splice screws: M3 countersunk from inside the monitor pocket
         for (y = splice_y, dx = splice_dx) {
             translate([seam + dx, y, Zt - back_t - 1]) cylinder(d=3.4, h=back_t + 2);
@@ -364,8 +384,12 @@ module clip(x0, x1, y0, y1) { intersection() { children(); box(x0, x1, y0, y1, -
 module flip_lid()  { translate([D + R, 0, 0]) rotate([0, 0, 90]) translate([0, D, Zt]) rotate([180, 0, 0]) children(); }
 module flip_door() { translate([0, D, H]) rotate([180, 0, 0]) children(); }        // top face down
 
-if (part == "tray_front_left")   clip(-50, seam, -50, y_split) tray();
-if (part == "tray_front_right")  translate([-seam, 0, 0]) clip(seam, W + 50, -50, y_split) tray();
+// the trough covers print beside the front pieces, turned to lie along X
+module cover_print(t, x, y) {
+    translate([x, y + (t[1] - t[0] - 0.5), -(H - cover_t)]) rotate([0, 0, -90]) translate([-(t[0] + 0.25), -(y_split + 0.25), 0]) trough_cover(t);
+}
+if (part == "tray_front_left")   { clip(-50, seam, -50, y_split) tray(); cover_print(troughs[0], 10, y_split + 6); }
+if (part == "tray_front_right")  { translate([-seam, 0, 0]) clip(seam, W + 50, -50, y_split) tray(); cover_print(troughs[1], 10, y_split + 6); }
 if (part == "tray_rear_left")    translate([0, -y_split, 0]) clip(-50, xr[0], y_split, D + 50) tray();
 if (part == "tray_rear_middle_and_splices") {
     translate([-xr[0], -y_split, 0]) clip(xr[0], xr[1], y_split, D + 50) tray();
@@ -394,11 +418,12 @@ if (part == "tray_only") tray();
 if (part == "doors_only") { door("left"); door("right"); }
 if (part == "shell_only") { shell(); for (y = splice_y) splice_plate(y); }
 if (part == "frame_only") { frame_half("left"); frame_half("right"); }
-if (part == "base_assembled") { tray(); door("left"); door("right"); }
+if (part == "covers_only") for (t = troughs) trough_cover(t);
+if (part == "base_assembled") { tray(); door("left"); door("right"); for (t = troughs) trough_cover(t); }
 if (part == "lid_assembled")  { shell(); frame(); for (y = splice_y) splice_plate(y); }
 if (part == "assembly") {
     color("dimgray") tray();
-    color("silver") { door("left"); door("right"); }
+    color("silver") { door("left"); door("right"); for (t = troughs) trough_cover(t); }
     color("slategray") { shell(); for (y = splice_y) splice_plate(y); }
     color("lightslategray") frame();
 }

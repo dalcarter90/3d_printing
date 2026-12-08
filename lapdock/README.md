@@ -16,8 +16,9 @@ A 3D-printed laptop shell that turns the Legion Go 2 into a laptop:
 ![Back: port windows and cable slots on the right](images/lapdock_back.png)
 ![Base with the palm-rest panels off: hub bay in front, keyboard behind](images/base_tray.png)
 
-> **Status: v3. Designed and checked in software, but not yet built.** Every part size
-> is a parameter at the top of `lapdock.scad`.
+> **Status: v3.1. Designed and checked in software, but not yet built.** Every part size
+> is a parameter at the top of `lapdock.scad`. Every piece prints without supports, and
+> still finishes in under 5 hours if the printer adds them anyway.
 > - The hub is set to its measured 162 × 58 × 16 mm.
 > - The monitor and keyboard are set to their spec sheets.
 >
@@ -44,7 +45,7 @@ Hardware:
 | 4 | M3 × 16 screws | the front/back seam at the side walls (they thread into the plastic) |
 | 12 | M3 × 8 flat-head (countersunk) + M3 nuts | lid shell splice plates |
 | 2 | M4 × 30 bolts, 2 nylon-lock nuts, 4 washers (+ spring/wave washers) | hinges |
-| — | 1 mm felt pads, rubber feet | base rim corners (so the screen never touches the keys), underside |
+| — | 1 mm felt pads, rubber feet | base rim corners (so the screen never touches the keys), front corners underneath (the hinge stop teeth are the rear feet) |
 | — | CA glue (super glue) or 2-part epoxy | magnets, tray seams, frame dovetails |
 
 ## How the lid works
@@ -86,8 +87,9 @@ Legion Go 2 ── USB-C ──► hub (palm-rest bay)
 
 - The Go 2 cable and the charger come in through the slot in the right wall, beside the hub.
 - The monitor cables leave the lid through its right-side port windows. They enter the
-  base through the slot at the back of the right wall, then run along the covered
-  tunnel beside the keyboard and through the divider into the hub bay.
+  base through the slot at the back of the right wall. They run along the open trough
+  beside the keyboard and through the notch in the divider into the hub bay. A drop-in
+  cover closes each trough.
 - **Monitor power.** The OLED can draw more than a hub's USB-C data port supplies at
   full brightness. If it flickers or dims, power it from the charger's second port
   instead, using its other USB-C input.
@@ -108,29 +110,73 @@ How the pieces split:
 - **Lid shell:** two halves, joined permanently by splice plates.
 - **Front frame:** two halves that glue into one ring. Each half prints with one
   palm-rest panel lying inside it, so they share a print.
+- **Trough covers:** each front base piece prints with one of the two cable-trough
+  covers beside it.
+
+The library won't change supports, so nothing here needs them:
+
+- Sideways holes are teardrop-shaped.
+- Ledges are 60° chamfers.
+- Notches open at the top.
+- The cable runs are open troughs with drop-in covers instead of bridged tunnels.
+
+Each file was sliced both ways to make sure it stays under 5 hours even if the
+library's profile turns supports on.
 
 Times are PrusaSlicer 2.7 estimates for the MK3S+ (0.20 mm QUALITY, PLA, default
-2 walls / 15 % infill, no supports):
+2 walls / 15 % infill):
 
-| # | File | Size (mm) | Time | Filament |
-|---|---|---|---|---|
-| 1 | `stl/tray_front_left.stl` | 164 × 121 × 22 | 4 h 01 m | 42 g |
-| 2 | `stl/tray_front_right.stl` | 164 × 121 × 22 | 3 h 54 m | 40 g |
-| 3 | `stl/tray_rear_left.stl` | 98 × 127 × 37 | 4 h 16 m | 51 g |
-| 4 | `stl/tray_rear_middle_and_splices.stl` (+ 3 lid splice plates) | 183 × 113 × 22 | 4 h 06 m | 42 g |
-| 5 | `stl/tray_rear_right.stl` | 98 × 127 × 37 | 4 h 10 m | 49 g |
-| 6 | `stl/lid_left.stl` (shell) | 240 × 164 × 14 | 3 h 49 m | 46 g |
-| 7 | `stl/lid_right.stl` (shell) | 240 × 164 × 14 | 3 h 48 m | 46 g |
-| 8 | `stl/frame_left_and_door_left.stl` | 233 × 170 × 6 | 4 h 13 m | 60 g |
-| 9 | `stl/frame_right_and_door_right.stl` | 233 × 164 × 6 | 4 h 11 m | 59 g |
+| # | File | Size (mm) | No supports | Supports on | Filament |
+|---|---|---|---|---|---|
+| 1 | `stl/tray_front_left.stl` (+ left trough cover) | 164 × 157 × 22 | 4 h 34 m | 4 h 34 m | 50 g |
+| 2 | `stl/tray_front_right.stl` (+ right trough cover) | 164 × 157 × 22 | 4 h 24 m | 4 h 29 m | 48 g |
+| 3 | `stl/tray_rear_left.stl` | 98 × 127 × 37 | 3 h 44 m | 3 h 48 m | 40 g |
+| 4 | `stl/tray_rear_middle_and_splices.stl` (+ 3 lid splice plates) | 183 × 113 × 22 | 4 h 07 m | 4 h 07 m | 42 g |
+| 5 | `stl/tray_rear_right.stl` | 98 × 127 × 37 | 3 h 35 m | 3 h 45 m | 37 g |
+| 6 | `stl/lid_left.stl` (shell) | 240 × 164 × 14 | 3 h 49 m | 3 h 50 m | 46 g |
+| 7 | `stl/lid_right.stl` (shell) | 240 × 164 × 14 | 3 h 48 m | 3 h 49 m | 46 g |
+| 8 | `stl/frame_left_and_door_left.stl` | 233 × 170 × 6 | 4 h 13 m | 4 h 13 m | 60 g |
+| 9 | `stl/frame_right_and_door_right.stl` | 233 × 164 × 6 | 4 h 11 m | 4 h 11 m | 59 g |
 
-That's about 36½ hours and 435 g in total.
+That's about 36½ hours and 428 g in total. The five base prints are about 20½ hours
+and 217 g.
 
 - **Size:** the lapdock is 327 × 233 mm. The base is 22 mm tall.
 - **Thickness closed:** about 37 mm, or 41 mm across the lid's splice plates.
 
 Changing the hub size (`hub_h` especially) changes the base height and therefore these
 times. Re-slice before you submit.
+
+### Submitting to Arapahoe Libraries (Smoky Hill)
+
+The request form is at <https://arapahoelibraries.org/3d-printing/>. Send one file per
+request.
+
+1. **Base first (prints 1–5).** These don't depend on the monitor, so they can start
+   now.
+2. **Lid and frame (prints 6–9) after the monitor arrives.** Measure it first (see
+   *Known limits*), update `mon_w`/`mon_h`/`mon_t` if needed, and run `./build.sh`.
+
+On the form:
+
+| Field | Answer |
+|---|---|
+| Library Pickup | **Smoky Hill Library** |
+| Guidelines / standard settings | Tick both "I agree" boxes. |
+| How would you like to send your file? | Upload in form (every file is under 1 MB). |
+| Upload your .stl file | One file from the table above. |
+| File Resizing | **No.** The pieces must print at exactly 100 % or they won't fit together. |
+
+Rules to plan around:
+
+- **One request at a time.** Pick up each print (within two weeks of their email)
+  before you submit the next.
+- **No colour choice.** Pieces may come back in different colours. Paint or wrap them
+  if that matters.
+- **Group projects:** the library asks you to contact them first. Nine parts for one
+  project probably counts, so it's worth a quick message or call to Smoky Hill. They
+  may be able to queue the set together.
+- **Holidays** can slow the turnaround.
 
 ## Assembly
 
@@ -150,6 +196,9 @@ times. Re-slice before you submit.
    - Join front to rear. Put M3 × 16 bolts through the divider, with heads in the hub
      bay and nuts in the keyboard channels. At each side wall, an M3 × 16 screw threads
      into the rear piece.
+   - The two trough covers print as loose pieces beside the front tray pieces. Drop
+     them into the troughs beside the keyboard once the cables are in. To lift one
+     out, push it up from underneath through the floor grid.
 3. **Hub.** Set the hub between the four corner stops.
    - Plug in the HDMI, the monitor USB-C, the keyboard receiver and the charger.
    - Run the Go 2 cable out of the right-wall slot.
@@ -168,16 +217,18 @@ times. Re-slice before you submit.
 9. **Panels and pads.**
    - Drop the palm-rest panels on. Lift them off later with the finger scoop at the
      front.
-   - Put felt pads on the base rim's corners and rubber feet underneath.
+   - Put felt pads on the base rim's corners and rubber feet under the front corners.
+     The hinge stop teeth reach the table and act as the rear feet.
 
 ## Checks run on this design
 
 - **Fit on the bed:** every print fits a 250 × 210 mm bed, every part is watertight,
-  and each print slices in 4 h 16 m or less.
+  and each print slices in 4 h 35 m or less, with or without supports.
 - **Interference checks (zero overlap):**
   - The monitor against the lid shell and frame.
   - The keyboard and hub against the base.
   - The frame against the shell.
+  - The trough covers against the tray, panels and keyboard.
 - **Hinge sweep:** the lid was rotated against the base. It's collision-free from
   closed to 135°.
 - **Lid stop:** at 135° the lid rests on a printed tooth behind each base knuckle.
